@@ -425,4 +425,61 @@ Follow-up after the tests were blocked:
 ### What I verified myself
 
 
+---
+
+## 2026-12-14: Build the RollSafe React client
+
+### Prompt
+
+> Build the RollSafe React client in client/ using react-router and plain CSS, no UI library. Use design/rollsafe-mock.html as the visual reference: copy its look (colours, fonts, white header with green accent, summary card, panels, field map, document fingerprint grid, Forward/Rollback switch, tabs, tables, dialog), but not its JavaScript or fake data. Wire everything to our real API and types.
+>
+> Pages:
+> 1. Collections (/): list from GET /api/collections with name, description and document count, plus a search box. An "Add collection" form: name, description, and a textarea or .json file upload for the documents array (Extended JSON allowed). Show the API's error details inline.
+> 2. New check (/check): pick a collection, two side-by-side textareas for the old and new spec in our real spec format ({"fields": {...}}), a "Load example" button that fills them from server/samples, a live valid-JSON indicator, and a Run button disabled while running. On success, go to the result page.
+> 3. Result (/runs/:id): from GET /api/runs/:id. A full-width summary card: verdict flag (safe/warn/block), a one-line reason built from the real summary, and counts for documents sampled, changed fields and affected documents. Do not build the mock's dark flowing-lines panel. Then the Forward/Rollback switch and two panels: the Field map (built from the real diff: added, removed, type change, unchanged, with risk colours; clicking a field opens the dialog with how many documents it affects) and the Document fingerprint (one cell per document from the real results, usable for up to 500 documents, rollback-skipped shown as skipped; hover shows a one-line reason, click opens the dialog with that document's errors, dropped fields and changed values). In the document dialog, also show that document's original JSON (from GET /api/collections/:id), with dropped fields struck through in red and changed values shown as old → new next to the field. Below the panels, tabs for Schema diff, Document errors, Dropped fields and Changed values. Add a "Copy report" button that copies a short Markdown summary (verdict, counts, the top 5 schema diff items with risk, and the first 3 affected documents with their reason) for pasting into a pull request comment.
+> 4. History (/history): runs from GET /api/runs, newest first, filterable by collection, showing collection, verdict, forward and rollback counts from the summary, and a link to the result.
+>
+> Put all fetch calls in client/src/api.ts with typed responses, read the base URL from VITE_API_URL, and use the Vite dev proxy for /api. Every page needs loading, empty and error states, and must work on a phone-width screen. Remove the mock's "synthetic data" footer. Run typecheck and build. Then append an entry to docs/code0-log.md with the date, the task, the prompt, how you helped, the files you changed and the outcome, with a "What I verified myself" heading left blank.
+
+### How Code-Zero helped
+
+- Wrote a plan, and built it after approval.
+- Had the PR Reviewer agent check the change. It asked for two fixes before merging, both made:
+  - The field dialog showed 0 affected documents for a field inside a dropped or rewritten parent.
+  - The rollback view of a document did not say which fields the new schema had already dropped.
+- Also fixed from the review: squashed field map symbols on narrow screens, no notice when History is cut off at 50 runs per collection, a dialog closing after a text drag, the chosen collection resetting on "New check", a risk in the scroll effect, and tables breaking words apart.
+- Left as it is: focus is lost after going from the field dialog to a document.
+
+### Choices made
+
+- `GET /api/runs` needs a `collectionId`, so History asks once per collection and merges the lists.
+- The copied report names fields and error kinds, never document values.
+- "Result" shows in the header only while a result is open.
+- Field map colours show the risk of the schema change, also in the rollback view.
+
+### Files changed
+
+- `client/src/api.ts`: every request, with types.
+- `client/src/main.tsx`, `App.tsx`, `styles.css`: routes, header and styles.
+- `client/src/pages/`: `CollectionsPage.tsx`, `CheckPage.tsx`, `ResultPage.tsx`, `HistoryPage.tsx`.
+- `client/src/components/`: `Dialog.tsx`, `DocumentView.tsx`, `FieldMap.tsx`, `FindingTabs.tsx`, `Fingerprint.tsx`, `States.tsx`, `SummaryCard.tsx`, `VerdictFlag.tsx`, `useLoad.ts`.
+- `client/src/lib/results.ts`, `results.test.ts`: the result logic and its tests.
+- `client/vite.config.ts`: the `/api` proxy. `client/.env.example`: `VITE_API_URL`.
+- `client/package.json`, `package-lock.json`: `react-router`, `vitest` and the `test` script.
+- `client/index.html`, `client/public/logo.svg`: new icon.
+- Removed the starter page's `App.css`, `index.css`, `react.svg` and `vite.svg`.
+- `server/src/lib/types.ts`: new, the result types shared with the client. `check.ts` and `diff.ts` use it.
+- `docs/code0-log.md`: this entry.
+
+### Outcome
+
+- `npm run typecheck` and `npm run build`: passed.
+- `npm test`: 119 server tests (using Atlas) and 12 new client tests passed.
+- **Not tried in a browser.** Layout, phone width and clicking through are unchecked. The client tests cover only the result logic, not the screens.
+- The fixes made after the review were not reviewed again.
+- Not committed.
+
+### What I verified myself
+
+
 

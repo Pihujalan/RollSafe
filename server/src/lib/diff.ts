@@ -1,25 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import type { FieldSpec, Spec } from "./spec.js";
+import type { Change, ChangeKind, Risk } from "./types.js";
 
-export type ChangeKind =
-  | "added"
-  | "removed"
-  | "typeChanged"
-  | "requiredAdded"
-  | "requiredRemoved"
-  | "enumNarrowed"
-  | "enumWidened"
-  | "limitTightened"
-  | "limitLoosened"
-  | "defaultChanged";
-
-export type Risk = "safe" | "warn" | "danger";
-
-export interface Change {
-  path: string;
-  kind: ChangeKind;
-  risk: Risk;
-}
+export type { Change, ChangeKind, Risk };
 
 const RISK: Record<Exclude<ChangeKind, "requiredAdded">, Risk> = {
   added: "safe",

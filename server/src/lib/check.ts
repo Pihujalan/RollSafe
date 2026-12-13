@@ -1,8 +1,19 @@
 import { isDeepStrictEqual } from "node:util";
 import mongoose from "mongoose";
-import { diffSpecs, type Change, type Risk } from "./diff.js";
+import { diffSpecs } from "./diff.js";
 import type { FieldSpec, Spec } from "./spec.js";
 import { specToSchema } from "./specToSchema.js";
+import type {
+  Change,
+  Counts,
+  DocResult,
+  FieldChange,
+  FieldError,
+  Risk,
+  RunResult,
+} from "./types.js";
+
+export type { Counts, DocResult, FieldChange, FieldError, RunResult };
 
 export const MAX_DOCS = 500;
 
@@ -16,46 +27,6 @@ export class TooManyDocsError extends Error {
 }
 
 export type Doc = Record<string, unknown>;
-
-export interface FieldError {
-  path: string;
-  kind: string;
-  message: string;
-}
-
-export interface FieldChange {
-  path: string;
-  before: unknown;
-  after: unknown;
-}
-
-export interface DocResult {
-  /** Position of the document in the input array. */
-  index: number;
-  /** The deploy would break: this document cannot be validated or saved. */
-  errors: FieldError[];
-  /** Silent data loss: strict mode removes these without any error. */
-  dropped: string[];
-  /** Silent data rewrite: the value written differs from the value supplied. */
-  changed: FieldChange[];
-}
-
-export interface Counts {
-  /** Number of documents with at least one error, dropped field or changed value. */
-  errors: number;
-  dropped: number;
-  changed: number;
-}
-
-export interface RunResult {
-  diff: Change[];
-  forward: DocResult[];
-  rollback: DocResult[];
-  /** Documents that fail forward, so the new version could never have saved them. */
-  rollbackSkipped: number[];
-  summary: { docs: number; diff: Record<Risk, number>; forward: Counts; rollback: Counts };
-  verdict: "block" | "warn" | "safe";
-}
 
 /** Validates each document against the spec in memory. Nothing is read from or written to a database. */
 export async function checkDocs(spec: Spec, docs: Doc[]): Promise<DocResult[]> {
