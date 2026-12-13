@@ -57,6 +57,7 @@ The checks run in memory. The sample documents are never modified.
 | Server | Node.js 22+, Express 5, zod, TypeScript |
 | Client | React 19, React Router 7, Vite 7, plain CSS |
 | Testing and CI | Vitest, supertest, mongodb-memory-server, GitHub Actions |
+| Hosting and deploy | Azure App Service (Linux, Node 22), GitHub Actions (build and deploy on push to `main`), MongoDB Atlas |
 
 ## Try the example
 
