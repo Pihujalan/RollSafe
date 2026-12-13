@@ -1,0 +1,13 @@
+{
+  "fields": {
+    "name": { "type": "string" },
+    "email": { "type": "string" },
+    "age": { "type": "number" },
+    "role": { "type": "string", "enum": ["admin", "user", "guest", "superadmin", "editor"], "default": "user" },
+    "active": { "type": "boolean" },
+    "postcode": { "type": "string" },
+    "nickname": { "type": "string" },
+    "createdAt": { "type": "date" },
+    "country": { "type": "string" }
+  }
+}

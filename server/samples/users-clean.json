@@ -1,0 +1,12 @@
+[
+  {"_id":{"$oid":"65b000000000000000000001"},"name":"Aisha Khan","email":"aisha.khan@example.com","age":31,"role":"admin","active":true,"postcode":"400001","createdAt":{"$date":"2024-01-01T09:00:00Z"},"nickname":"Ash"},
+  {"_id":{"$oid":"65b000000000000000000002"},"name":"Bruno Silva","email":"bruno.silva@example.com","age":27,"role":"user","active":true,"postcode":"20250","createdAt":{"$date":"2024-01-02T09:00:00Z"}},
+  {"_id":{"$oid":"65b000000000000000000003"},"name":"Carla Gomez","email":"carla.gomez@example.com","age":45,"role":"user","active":false,"postcode":"28001","createdAt":{"$date":"2024-01-03T09:00:00Z"}},
+  {"_id":{"$oid":"65b000000000000000000004"},"name":"Deepak Iyer","email":"deepak.iyer@example.com","age":38,"role":"guest","active":true,"postcode":"600001","createdAt":{"$date":"2024-01-04T09:00:00Z"},"nickname":"DK"},
+  {"_id":{"$oid":"65b000000000000000000005"},"name":"Elena Petrova","email":"elena.petrova@example.com","age":29,"role":"user","active":true,"postcode":"101000","createdAt":{"$date":"2024-01-05T09:00:00Z"}},
+  {"_id":{"$oid":"65b000000000000000000006"},"name":"Femi Adeyemi","email":"femi.adeyemi@example.com","age":33,"role":"user","active":true,"postcode":"100001","createdAt":{"$date":"2024-01-06T09:00:00Z"}},
+  {"_id":{"$oid":"65b000000000000000000007"},"name":"Grace Lee","email":"grace.lee@example.com","age":41,"role":"admin","active":true,"postcode":"04524","createdAt":{"$date":"2024-01-07T09:00:00Z"}},
+  {"_id":{"$oid":"65b000000000000000000008"},"name":"Hiro Tanaka","email":"hiro.tanaka@example.com","age":36,"role":"user","active":false,"postcode":"100-0001","createdAt":{"$date":"2024-01-08T09:00:00Z"}},
+  {"_id":{"$oid":"65b000000000000000000009"},"name":"Ines Moreau","email":"ines.moreau@example.com","age":24,"role":"guest","active":true,"postcode":"75001","createdAt":{"$date":"2024-01-09T09:00:00Z"}},
+  {"_id":{"$oid":"65b000000000000000000010"},"name":"Jonas Weber","email":"jonas.weber@example.com","age":50,"role":"user","active":true,"postcode":"10115","createdAt":{"$date":"2024-01-10T09:00:00Z"},"nickname":"Jo"}
+]

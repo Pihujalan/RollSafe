@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { createApp } from "../app.js";
 import { Run } from "../models/Run.js";
 import { SampleCollection } from "../models/SampleCollection.js";
-import { seedUsers } from "../seed.js";
+import { seedCleanUsers, seedUsers } from "../seed.js";
 import { connectTestDatabase } from "./testDatabase.js";
 
 const app = createApp();
@@ -304,6 +304,13 @@ describe("limits on hostile input", () => {
 describe("seed", () => {
   const sample = async (file: string) =>
     JSON.parse(await readFile(new URL(`../../samples/${file}`, import.meta.url), "utf8")) as object;
+
+  it("creates the tidy users once", async () => {
+    expect(await seedCleanUsers()).toBe(true);
+    expect(await seedCleanUsers()).toBe(false);
+    const clean = await SampleCollection.findOne({ name: "users-clean" }).lean();
+    expect(clean!.documents).toHaveLength(10);
+  });
 
   it("creates messy users once, and the sample specs show a dangerous change", async () => {
     expect(await seedUsers()).toBe(true);

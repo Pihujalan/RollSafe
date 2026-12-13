@@ -53,6 +53,7 @@ main { width: min(90%, 1320px); margin: 0 auto; padding-bottom: 48px; }
 .primary:hover:not(:disabled) { background: var(--green-dark); }
 .secondary { background: white; border: 1px solid #cbd3cf; color: var(--ink); }
 .secondary:hover:not(:disabled) { color: var(--green); border-color: var(--green); }
+.secondary.small { padding: 7px 12px; font-size: 13px; }
 .link { font-weight: bold; text-decoration: underline; text-underline-offset: 4px; }
 .link:hover { color: var(--green); }
 input, select, textarea { max-width: 100%; padding: 11px 12px; background: white; border: 1px solid var(--line); border-radius: 4px; }
