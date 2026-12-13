@@ -6,9 +6,11 @@ RollSafe checks whether a Mongoose schema change is safe for the data you alread
 
 **Live app (Azure):** https://rollsafe-pihu-hhd3a3dsgda5ddba.centralindia-01.azurewebsites.net
 
+**Contents:** [The problem](#the-problem) · [What it does](#what-it-does) · [Features](#features) · [User workflow](#user-workflow) · [Screenshots](#screenshots) · [Technologies](#technologies) · [Try the example](#try-the-example) · [Schema format](#schema-format) · [Architecture](#architecture) · [Validation and error handling](#validation-and-error-handling) · [API](#api) · [Setup](#setup) · [Deployment](#deployment-azure) · [Environment variables](#environment-variables) · [Scripts](#scripts) · [Tests and CI](#tests-and-ci) · [Known limitations](#known-limitations) · [Code0](#ai-development-experience-code0)
+
 ## The problem
 
-Changing a Mongoose schema does not change the documents already stored. A new required field, a narrower `enum` or a changed type can make old documents fail to save after a deploy, strict mode can drop fields without an error, and data written by the new code may not be accepted if you roll back. RollSafe shows this on sample data first.
+Changing a Mongoose schema does not change the documents already stored. A new required field, a narrower `enum` or a changed type can make old documents fail to save after a deploy, strict mode can drop fields without an error, and data written by the new code may not be accepted if you roll back. RollSafe finds these problems on sample data before you deploy.
 
 ## What it does
 
@@ -37,7 +39,16 @@ The checks run in memory. The sample documents are never modified.
 - **Copy report:** a short Markdown summary for a pull request comment. It names fields and error kinds, never document values.
 - **History:** past checks, filterable by collection.
 
+## User workflow
+
+1. **Add a collection:** on **Collections**, choose **Add collection**, give it a name, and paste or upload a JSON array of sample documents.
+2. **Start a check:** choose **New check**, pick the collection, and enter the current and proposed schemas.
+3. **Read the result:** see the verdict, switch between **Forward** and **Rollback**, and open a document to see its findings.
+4. **Share or revisit:** **Copy report** to paste into a pull request, or find the check again under **History**.
+
 ## Screenshots
+
+To try the live app, open **New check**, press **Load example**, then **Run check**.
 
 | Collections | New check |
 | --- | --- |
@@ -176,7 +187,7 @@ The app runs on Azure App Service (Linux, Node 22 LTS, Central India) as `rollsa
 
 | Setting | Value |
 | --- | --- |
-| App setting `MONGO_URI` | The Atlas connection string, set only in Azure |
+| App setting `MONGO_URI` | The Atlas connection string, kept in Azure and not in the repository |
 | App setting `NODE_ENV` | `production` |
 | App setting `SCM_DO_BUILD_DURING_DEPLOYMENT` | `false`, because the workflow already builds |
 | Startup command | `npm start` |
@@ -231,15 +242,13 @@ See [docs/known-limitations.md](docs/known-limitations.md). The most important o
 
 I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) to plan, build, debug and review the app. For larger tasks it wrote a plan for me to approve before changing files, and its reviewer agents checked the result.
 
-Code0's allowance ran out around **12:36 AM IST on 14 December**. The UI polish fixes, CI, the production build and the deploy were done after that with plain Claude Code, as were this README and the final tidying of the docs.
-
-Five tasks done with Code0:
+I used Code0 for eight tasks, all logged in [docs/code0-log.md](docs/code0-log.md). These five show it best:
 
 | Task | How Code0 helped | What I verified myself | Outcome |
 | --- | --- | --- | --- |
 | Project scaffold | Planned and built the monorepo | I ran `npm run dev`, saw both apps start and MongoDB connect, and checked that `server/.env` was not committed | Working skeleton |
-| Atlas connection debugging | Traced a DNS failure to Node querying `127.0.0.1` | I found my IP was missing from the Atlas access list and added it; I agreed with the standard connection string fix | Server connected |
 | Core schema check | Built the diff and two-way document check; its reviewer found crashes on reserved field names and unchecked nested arrays | I asked about the design choices, approved the plan, saw 58/58 tests pass and ran the production audit | 58 tests passed |
+| Mongoose 9 security upgrade | Confirmed the critical audit finding in the MongoDB driver, checked the Mongoose 9 migration guide against the code and upgraded 8.24.13 to 9.13.4 with no code or test changes | I ran `npm test` myself (58/58) and spotted Mongoose reserved-name warnings the summary didn't mention | 0 production vulnerabilities, 58 tests passed |
 | REST API | Built routes, models and integration tests; its reviewers found a memory exhaustion risk and silently altered uploads | In Atlas I saw the seeded collection; in the browser a bad id returned 400 and a missing one 404 | 119 tests passed |
 | React client | Built the four pages from a design mock; its reviewer found two wrong results in dialogs | I ran the example check in the browser (BLOCK, 30/30 failing) and clicked through the dialogs, rollback view and History | Build and tests passed |
 
