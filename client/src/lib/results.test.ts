@@ -3,11 +3,15 @@ import type { Spec } from "../../../server/src/lib/spec";
 import type { Change, DocResult, RunResult, RunSummary } from "../../../server/src/lib/types";
 import {
   affectedIndexes,
+  cleanMessage,
+  docCountsLabel,
   docsTouching,
   fieldRows,
   markdownReport,
+  reasonFor,
   reasonLine,
   statusOf,
+  tabLabels,
   toSchemaPath,
 } from "./results";
 
@@ -169,5 +173,61 @@ describe("markdownReport", () => {
     expect(changes[0]).toBe("| `f6` | Added | danger |");
     expect(report.match(/^- Document #/gm)).toHaveLength(3);
     expect(report).toContain("…and 1 more.");
+  });
+});
+
+describe("one change per field in the report", () => {
+  const result: RunResult = {
+    diff: [
+      { path: "country", kind: "added", risk: "safe" },
+      { path: "country", kind: "requiredAdded", risk: "danger" },
+      { path: "role", kind: "enumWidened", risk: "safe" },
+    ],
+    forward: [],
+    rollback: [],
+    rollbackSkipped: [],
+    summary: summary({ docs: 0, diff: { safe: 2, warn: 0, danger: 1 } }),
+    verdict: "warn",
+  };
+
+  it("keeps only the riskiest change of a field that has two", () => {
+    const rows = markdownReport(result, "users").split("\n").filter((line) => line.startsWith("| `"));
+    expect(rows).toEqual(["| `country` | Now required | danger |", "| `role` | More allowed values | safe |"]);
+  });
+});
+
+describe("counts", () => {
+  const age = { path: "age", kind: "Number", message: "no" };
+  const results = [
+    doc(0, { errors: [age, { ...age, path: "name" }], changed: [{ path: "x", before: 1, after: 2 }] }),
+    doc(1, { errors: [age] }),
+  ];
+
+  it("labels History counts as documents and tab counts as items", () => {
+    expect(docCountsLabel({ errors: 2, dropped: 0, changed: 1 })).toEqual([
+      "2 docs failing",
+      "0 docs dropping fields",
+      "1 doc changed",
+    ]);
+    expect(tabLabels([{ path: "age", kind: "typeChanged", risk: "danger" }], results)).toEqual([
+      "1 schema change",
+      "3 errors",
+      "0 dropped fields",
+      "1 changed value",
+    ]);
+  });
+});
+
+describe("cleanMessage", () => {
+  const raw = 'Cast to Number failed for value "x" (type string) at path "age" for model "RollSafeCheck"';
+
+  it("strips the internal model name and nothing else", () => {
+    expect(cleanMessage(raw)).toBe('Cast to Number failed for value "x" (type string) at path "age"');
+    expect(cleanMessage("Path `country` is required.")).toBe("Path `country` is required.");
+  });
+
+  it("is applied to the one-line reason", () => {
+    const line = reasonFor(doc(0, { errors: [{ path: "age", kind: "Number", message: raw }] }));
+    expect(line).toBe('age: Cast to Number failed for value "x" (type string) at path "age"');
   });
 });

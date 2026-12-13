@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from "react";
 import type { Change, DocResult } from "../api";
-import { byRisk, CHANGE_LABEL, formatValue, type FieldRow } from "../lib/results";
+import { byRisk, CHANGE_LABEL, cleanMessage, formatValue, tabLabels, type FieldRow } from "../lib/results";
 
 const PAGE = 200;
-const TABS = ["Schema diff", "Document errors", "Dropped fields", "Changed values"];
 
 interface Props {
   diff: Change[];
@@ -45,7 +44,7 @@ export function FindingTabs({ diff, rows, results, onDocument }: Props) {
       headings: ["Document", "Field", "Finding"],
       none: "No document fails in this direction.",
       rows: results.flatMap(({ index, errors }) =>
-        errors.map(({ path, message }) => [open(index), <code>{path || "document"}</code>, message]),
+        errors.map(({ path, message }) => [open(index), <code>{path || "document"}</code>, cleanMessage(message)]),
       ),
     },
     {
@@ -69,13 +68,14 @@ export function FindingTabs({ diff, rows, results, onDocument }: Props) {
     },
   ];
   const table = tables[tab]!;
+  const labels = tabLabels(diff, results);
 
   return (
     <>
       <div className="tabs" role="tablist">
-        {TABS.map((name, i) => (
+        {labels.map((label, i) => (
           <button
-            key={name}
+            key={i}
             role="tab"
             aria-selected={tab === i}
             onClick={() => {
@@ -83,7 +83,7 @@ export function FindingTabs({ diff, rows, results, onDocument }: Props) {
               setShown(PAGE);
             }}
           >
-            {name} {tables[i]!.rows.length}
+            {label}
           </button>
         ))}
       </div>

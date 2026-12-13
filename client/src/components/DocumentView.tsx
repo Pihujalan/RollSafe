@@ -1,7 +1,7 @@
 // A document's original JSON, marked with what the check found.
 import type { ReactNode } from "react";
 import type { DocResult, FieldChange } from "../api";
-import { formatValue, type Direction } from "../lib/results";
+import { cleanMessage, formatValue, type Direction } from "../lib/results";
 
 interface Props {
   document: unknown;
@@ -25,7 +25,7 @@ export function DocumentView({ document, result, direction, lost }: Props) {
     lost: new Set(lost),
     dropped: new Set(result.dropped),
     changed: new Map(result.changed.map((change) => [change.path, change])),
-    errors: new Map(result.errors.map(({ path, message }) => [path, message])),
+    errors: new Map(result.errors.map(({ path, message }) => [path, cleanMessage(message)])),
     seen: new Set(),
   };
   // Plain function calls, not components, so `seen` is complete once this returns.
@@ -46,10 +46,11 @@ export function DocumentView({ document, result, direction, lost }: Props) {
               : "Only in the copy the new schema saved"}
           </h3>
           <div className="json">
-            {errors.map(({ path, message }) => (
-              <span key={`e-${path}`} className="err">
-                {path || "document"}: {message}
-              </span>
+            {errors.map(({ path, kind, message }) => (
+              <div key={`e-${path}`}>
+                <span className="k">{path || "document"}: </span>
+                <span className="danger">{kind === "required" ? "missing and required" : cleanMessage(message)}</span>
+              </div>
             ))}
             {dropped.map((path) => (
               <div key={`d-${path}`}>
@@ -59,7 +60,13 @@ export function DocumentView({ document, result, direction, lost }: Props) {
             {changed.map((change) => (
               <div key={`c-${change.path}`}>
                 <span className="k">{change.path}: </span>
-                {arrow(change)}
+                {change.before === undefined ? (
+                  <>
+                    filled with its default <span className="new">{formatValue(change.after)}</span>
+                  </>
+                ) : (
+                  arrow(change)
+                )}
               </div>
             ))}
           </div>

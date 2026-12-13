@@ -2,6 +2,7 @@ import { Link, useSearchParams } from "react-router";
 import { ApiError, listCollections, listRuns, type Counts, type RunListItem } from "../api";
 import { Empty, LoadError, Loading } from "../components/States";
 import { useLoad } from "../components/useLoad";
+import { docCountsLabel } from "../lib/results";
 import { VerdictFlag } from "../components/VerdictFlag";
 
 /** The most runs the API returns for one collection. */
@@ -133,14 +134,15 @@ function RunTable({ runs, names }: { runs: RunListItem[]; names: Map<string, str
 }
 
 /** How many documents had each kind of finding. */
-function CountsCell({ counts: { errors, dropped, changed } }: { counts: Counts }) {
+function CountsCell({ counts }: { counts: Counts }) {
+  const [failing, dropping, changed] = docCountsLabel(counts);
   return (
     <span className="mono">
-      <span className={errors > 0 ? "danger" : undefined}>{errors} errors</span>
+      <span className={counts.errors > 0 ? "danger" : undefined}>{failing}</span>
       {" · "}
-      <span className={dropped > 0 ? "warn" : undefined}>{dropped} dropped</span>
+      <span className={counts.dropped > 0 ? "warn" : undefined}>{dropping}</span>
       {" · "}
-      <span className={changed > 0 ? "warn" : undefined}>{changed} changed</span>
+      <span className={counts.changed > 0 ? "warn" : undefined}>{changed}</span>
     </span>
   );
 }

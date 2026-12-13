@@ -11,6 +11,7 @@ import { SummaryCard } from "../components/SummaryCard";
 import { useLoad, type Loaded } from "../components/useLoad";
 import {
   CHANGE_LABEL,
+  cleanMessage,
   docsTouching,
   fieldRows,
   hasFindings,
@@ -239,7 +240,7 @@ function DocumentDialog({ run, index, result, direction, collection, onClose }: 
           {!hasFindings(shown) && <p className="safe">No issue detected.</p>}
           <Findings
             title="Errors"
-            items={shown.errors.map(({ path, message }) => `${path || "document"}: ${message}`)}
+            items={shown.errors.map(({ path, message }) => `${path || "document"}: ${cleanMessage(message)}`)}
           />
           <Findings title="Dropped fields" items={shown.dropped} />
           <Findings title="Changed values" items={shown.changed.map(({ path }) => path)} />

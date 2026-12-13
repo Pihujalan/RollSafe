@@ -1,6 +1,6 @@
 // What the result screens show, worked out from a run. No React and no requests.
 import type { FieldSpec, Spec } from "../../../server/src/lib/spec";
-import type { Change, DocResult, Risk, RunResult, RunSummary, Verdict } from "../../../server/src/lib/types";
+import type { Change, Counts, DocResult, Risk, RunResult, RunSummary, Verdict } from "../../../server/src/lib/types";
 
 export type Direction = "forward" | "rollback";
 export type DocStatus = "safe" | "warn" | "block" | "skipped";
@@ -23,6 +23,26 @@ export const CHANGE_LABEL: Record<Change["kind"], string> = {
 const RISK_ORDER: Record<Risk, number> = { danger: 0, warn: 1, safe: 2 };
 
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** Mongoose names its internal model in some messages; that name means nothing to the reader. */
+export const cleanMessage = (message: string) => message.replace(/ for model "[^"]*"/g, "");
+
+/** History counts documents, so it says so: "30 docs failing · 0 docs dropping fields · 20 docs changed". */
+export function docCountsLabel({ errors, dropped, changed }: Counts): string[] {
+  const docs = (count: number) => plural(count, "doc");
+  return [`${docs(errors)} failing`, `${docs(dropped)} dropping fields`, `${docs(changed)} changed`];
+}
+
+/** The finding tabs count items, not documents: one document can fail on several fields. */
+export function tabLabels(diff: Change[], results: DocResult[]): string[] {
+  const total = (pick: (doc: DocResult) => unknown[]) => results.reduce((sum, doc) => sum + pick(doc).length, 0);
+  return [
+    plural(diff.length, "schema change"),
+    plural(total((doc) => doc.errors), "error"),
+    plural(total((doc) => doc.dropped), "dropped field"),
+    plural(total((doc) => doc.changed), "changed value"),
+  ];
+}
 
 export function reasonLine({ docs, diff, forward, rollback }: RunSummary): string {
   const counted = (count: number, one: string, many: string) =>
@@ -79,7 +99,7 @@ export function reasonFor(doc: DocResult | undefined): string {
   const { errors, dropped, changed } = doc;
   const more = errors.length + dropped.length + changed.length - 1;
   const suffix = more > 0 ? ` (+${more} more)` : "";
-  if (errors[0]) return `${errors[0].path || "document"}: ${errors[0].message}${suffix}`;
+  if (errors[0]) return `${errors[0].path || "document"}: ${cleanMessage(errors[0].message)}${suffix}`;
   if (dropped[0] !== undefined) return `${dropped[0]} is dropped${suffix}`;
   if (changed[0]) {
     const { path, before, after } = changed[0];
@@ -211,6 +231,12 @@ function inTreeOrder(parents: Map<string, string>): string[] {
 
 export const byRisk = (diff: Change[]) => [...diff].sort((a, b) => RISK_ORDER[a.risk] - RISK_ORDER[b.risk]);
 
+/** One change per field, its riskiest, riskiest fields first. */
+export function riskiestPerField(diff: Change[]): Change[] {
+  const seen = new Set<string>();
+  return byRisk(diff).filter(({ path }) => !seen.has(path) && seen.add(path));
+}
+
 /** Text safe to put inside backticks in a Markdown table. */
 const code = (text: string) => `\`${text.replace(/[`\r\n]/g, "").replace(/\|/g, "\\|")}\``;
 
@@ -244,12 +270,13 @@ export function markdownReport(result: RunResult, collectionName: string): strin
     `- Affected documents: ${affected.length}`,
   ];
 
-  if (diff.length > 0) {
+  const fields = riskiestPerField(diff);
+  if (fields.length > 0) {
     lines.push("", "**Schema changes**", "", "| Field | Change | Risk |", "| --- | --- | --- |");
-    for (const { path, kind, risk } of byRisk(diff).slice(0, 5)) {
+    for (const { path, kind, risk } of fields.slice(0, 5)) {
       lines.push(`| ${code(path)} | ${CHANGE_LABEL[kind]} | ${risk} |`);
     }
-    if (diff.length > 5) lines.push("", `…and ${diff.length - 5} more.`);
+    if (fields.length > 5) lines.push("", `…and ${fields.length - 5} more.`);
   }
 
   if (affected.length > 0) {
