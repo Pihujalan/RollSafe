@@ -2,7 +2,16 @@ import { Schema, type SchemaDefinition } from "mongoose";
 import type { FieldSpec, Spec } from "./spec.js";
 
 // autoIndex/autoCreate off: building a model must never queue a database operation.
-const OPTIONS = { strict: true, minimize: false, autoIndex: false, autoCreate: false } as const;
+// suppressReservedKeysWarning: users' fields may be named "errors", "get", "save" and so on.
+// Silencing the warning is safe because spec.ts rejects the names that break validation, and
+// __tests__/names.test.ts checks that every other colliding name is still validated.
+const OPTIONS = {
+  strict: true,
+  minimize: false,
+  autoIndex: false,
+  autoCreate: false,
+  suppressReservedKeysWarning: true,
+} as const;
 
 export function specToSchema(spec: Spec): Schema {
   return new Schema(toDefinition(spec.fields), OPTIONS);

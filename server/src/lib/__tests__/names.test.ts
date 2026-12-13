@@ -11,7 +11,7 @@ function mongooseNames(): string[] {
     new mongoose.Schema({ one: child, many: [child] }),
   );
   const parent = new Model({ one: {}, many: [{}] });
-  const names = new Set(["_doc", "errors", "isNew", "type", "collection", "schema", "options"]);
+  const names = new Set(["_doc", "errors", "isNew", "type", "collection", "schema", "options", "remove"]);
   for (let value of [parent, parent.get("one"), parent.get("many")[0]] as object[]) {
     for (; value; value = Object.getPrototypeOf(value)) {
       Object.getOwnPropertyNames(value).forEach((name) => names.add(name));

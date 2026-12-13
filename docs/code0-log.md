@@ -286,4 +286,35 @@ Change requested before approval:
 ### What I verified myself
 
 
+---
+
+## 2026-12-13: Silence Mongoose's reserved-name warnings
+
+### Prompt
+
+> During npm test, Mongoose 9 prints "reserved schema pathname" warnings for field names like errors, isNew, init and get, shown before names.test. First confirm where they come from and whether names.test checks that documents with those field names still validate correctly. If it does, pass suppressReservedKeysWarning: true in specToSchema only, with a code comment saying why it is safe and which test covers it. If it does not, tell me before changing anything. Add a known-limitations line to the docs about user fields that share Mongoose's reserved names. Do not change any test's expected values. Run npm test and confirm the warnings are gone and 58 of 58 still pass. Add an entry to docs/code0-log.md with "What I verified myself" left blank.
+
+### How Code-Zero helped
+
+- Traced the warnings to Mongoose's `Schema.path()`, reached when `names.test` runs `specToSchema`.
+- Confirmed `names.test` checks the printed names: a missing value and a bad value fail and a good value passes, at the top level, inside an object and inside an array of objects.
+- Found that Mongoose also reserves `remove`, which the test did not try, and added it to the test's list of names.
+
+### Files changed
+
+- `server/src/lib/specToSchema.ts`: `suppressReservedKeysWarning: true`, with a comment.
+- `server/src/lib/__tests__/names.test.ts`: added `remove` to the names tried. No expected value changed.
+- `docs/known-limitations.md`: new.
+- `docs/code0-log.md`: this entry.
+
+### Outcome
+
+- `npm test`: 58 of 58 tests passed, with no warnings.
+- `npm run typecheck`: passed for both packages.
+- Limit of the coverage: the test uses required number fields only, not other field types or rollback.
+- Not committed.
+
+### What I verified myself
+
+
 
