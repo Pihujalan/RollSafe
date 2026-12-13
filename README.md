@@ -167,6 +167,23 @@ In PowerShell: `$env:NODE_ENV = "production"; npm start`
 
 The app is then served at http://localhost:4000 (or `PORT`). `NODE_ENV=production` is what makes Express serve the client.
 
+## Deployment (Azure)
+
+The app runs on Azure App Service (Linux, Node 22 LTS, Central India) as `rollsafe-pihu`. The live link is at the top of this page.
+
+[The deploy workflow](.github/workflows/main_rollsafe-pihu.yml) runs on every push to `main`: `npm ci`, `npm run build` and `npm prune --omit=dev`, then it uploads the result and deploys it, signing in to Azure with OIDC.
+
+| Setting | Value |
+| --- | --- |
+| App setting `MONGO_URI` | The Atlas connection string, set only in Azure |
+| App setting `NODE_ENV` | `production` |
+| App setting `SCM_DO_BUILD_DURING_DEPLOYMENT` | `false`, because the workflow already builds |
+| Startup command | `npm start` |
+
+Atlas **Network Access** must allow the App Service. It is currently open to all addresses for the evaluation.
+
+One fix was needed: the generated workflow uploaded unbuilt code, so the site returned 503 until the three build steps were added.
+
 ## Environment variables
 
 | Variable | Where | Required | Purpose |
@@ -202,6 +219,8 @@ Run these from the repository root.
 The API tests use `mongodb-memory-server` by default. To use your own database instead, set `TEST_MONGO_URI`. **The tests delete data**, so they refuse any database whose name does not end in `_test`.
 
 [GitHub Actions](.github/workflows/ci.yml) runs `npm ci`, typecheck, build and tests on every push and pull request.
+
+After deployment, the live site was checked: `/`, `/history`, `/check`, `/api/health` and `/api/collections` returned 200.
 
 ## Known limitations
 
