@@ -45,35 +45,6 @@ Tasks done with the Code0 VS Code extension (powered by Claude) on RollSafe, old
 
 ---
 
-## 2026-12-13: Debug the MongoDB Atlas connection
-
-<details>
-<summary>Prompt</summary>
-
-> The SRV DNS lookup fails on this machine, so instead of adding DNS code, switch to Atlas's standard (non-SRV) connection string below. Set it as MONGO_URI in server/.env: take the username and password from the current MONGO_URI and put them as user:password@ right after "mongodb://", and add rollsafe as the database name between the "/" and the "?". Never print the password or the full string. Then start the server, call GET /api/health, confirm MongoDB connected, and stop the server.
-> Then add an entry to docs/code0-log.md about debugging this Atlas connection: the error, how you traced it to Node querying 127.0.0.1 for the SRV record, and the fix. Leave out the password and connection string. Leave a heading "What I verified myself" with a blank line under it for me to fill in.
->
-> [connection string left out]
-
-</details>
-
-**How Code0 helped**
-
-- **First error:** with an `mongodb+srv://` string the server exited before listening. Node's SRV and TXT lookups returned `ECONNREFUSED`, while the same SRV lookup through Windows succeeded. Node was querying `127.0.0.1` for DNS. Pointing it at the adapter's DNS servers, as a one-off test, connected. Why Node picks up `127.0.0.1` on this machine was not established.
-- **Fix:** switched `MONGO_URI` to Atlas's standard (non-SRV) string. No DNS code was added.
-- **Second error:** every host then rejected the TLS handshake (alert 80). The current IP address was not on the Atlas access list; it was added by hand, not by Code0.
-
-**Outcome**
-
-MongoDB connected and `GET /api/health` returned 200.
-
-### What I verified myself
-
-- After the DNS fix, the connection failed with a TLS error. My IP had changed since the night before and wasn't on the Atlas access list. I added my current IP in Atlas and the server connected.
-- I agreed with switching to the standard connection string instead of adding DNS code, because it needs no code change.
-
----
-
 ## 2026-12-13: Build the core schema check
 
 <details>

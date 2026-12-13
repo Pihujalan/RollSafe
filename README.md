@@ -242,7 +242,7 @@ See [docs/known-limitations.md](docs/known-limitations.md). The most important o
 
 I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) to plan, build, debug and review the app. For larger tasks it wrote a plan for me to approve before changing files, and its reviewer agents checked the result.
 
-I used Code0 for eight tasks, all logged in [docs/code0-log.md](docs/code0-log.md). These five show it best:
+I used Code0 throughout the build. Seven tasks are logged in [docs/code0-log.md](docs/code0-log.md), and these five show it best:
 
 | Task | How Code0 helped | What I verified myself | Outcome |
 | --- | --- | --- | --- |
