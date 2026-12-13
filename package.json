@@ -11,7 +11,8 @@
   },
   "scripts": {
     "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
-    "build": "npm run build --workspaces",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces --if-present",
     "seed": "npm run seed -w server"
