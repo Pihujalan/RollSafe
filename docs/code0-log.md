@@ -1,12 +1,13 @@
-# Code-Zero log
+# Code0 log
 
-A record of each task given to Code-Zero (powered by Claude) on RollSafe, newest last.
+Tasks done with the Code0 VS Code extension (powered by Claude) on RollSafe, oldest first. Code0's allowance ran out around 12:36 AM IST on 14 December; later work is not logged here.
 
 ---
 
-## 2026-12-12: Scaffold the RollSafe MERN monorepo
+## 2026-12-12: Scaffold the MERN monorepo
 
-### Prompt
+<details>
+<summary>Prompt</summary>
 
 > Set up a TypeScript MERN project called RollSafe as an npm workspaces monorepo with two packages: server and client.
 >
@@ -23,83 +24,18 @@ A record of each task given to Code-Zero (powered by Claude) on RollSafe, newest
 >
 > Do not add any features yet. Explain each file you create in one line.
 
-### How Code-Zero helped
+</details>
 
-- Confirmed the repo was empty (`master`, no commits).
-- Treated the request as planned work because it adds config, two packages and several design choices. Wrote a plan and submitted it for approval in the CodeZero panel.
-- Choices made in the plan, still open to change before approval:
-  - Use `concurrently` for a Windows-safe `dev` script.
-  - Load `.env` with Node 22's built-in loader instead of `dotenv`.
-  - Add an extra `app.ts` and `middleware/errors.ts`.
-  - Put a `.gitkeep` in each empty folder.
-  - Return `details: null` on 500 errors.
-  - Leave out ESLint and a Vite `/api` proxy.
-- Planned checks: `npm install`, `npm run typecheck`, `npm run build`.
+**How Code0 helped**
 
-### Files created
+- Planned the work first. After the plan was approved (**Run all** in the Code0 panel), built the root, server and client packages.
+- Chose `concurrently` for a Windows-safe `dev` script and Node's built-in `.env` loader instead of `dotenv`.
 
-- `C:\Users\Hp\.code0\plans\rollsafe-monorepo-scaffold.md`: the plan. It is outside the repo.
-- No project files yet. They are created once the plan is approved.
+**Outcome**
 
-### Outcome
-
-Plan submitted with 4 tasks: root files, server package, client package, install & verify. It is waiting for human approval. Nothing is built or verified yet.
-
-### What I verified myself
-
----
-
-## 2026-12-12: Build the approved scaffold plan
-
-### Prompt
-
-No typed prompt: **Run all** was pressed on the approved plan in the CodeZero panel.
-
-### How Code-Zero helped
-
-- Built the four tasks in order: root files, server, client, install and verify.
-- The run request said RollSafe was not checked out. It was, so the build went ahead in this folder.
-- Added `@types/node` to the client, and used two simple placeholder icons instead of the official Vite and React logos.
-
-### Files created
-
-- `package.json`: workspaces and the `dev`, `build`, `typecheck` scripts.
-- `package-lock.json`: exact dependency versions, written by `npm install`.
-- `tsconfig.base.json`: shared strict TypeScript settings.
-- `docker-compose.yml`: MongoDB 7 on port 27017 with a named volume.
-- `.gitignore`: ignores `node_modules`, `dist`, `.env`, logs and TypeScript build info.
-- `server/package.json`: server dependencies and scripts.
-- `server/tsconfig.json`: server compiler settings.
-- `server/.env.example`: sample `PORT` and `MONGO_URI`.
-- `server/src/config.ts`: loads `.env` and validates the settings.
-- `server/src/db.ts`: connects to and disconnects from MongoDB.
-- `server/src/middleware/errors.ts`: the 404 and central error handlers.
-- `server/src/app.ts`: builds the Express app and the health route.
-- `server/src/index.ts`: connects to the database, starts the server, shuts down cleanly.
-- `server/src/routes/.gitkeep`: keeps the empty routes folder.
-- `server/src/models/.gitkeep`: keeps the empty models folder.
-- `server/src/lib/.gitkeep`: keeps the empty lib folder.
-- `client/package.json`: client dependencies and scripts.
-- `client/index.html`: the page Vite serves.
-- `client/vite.config.ts`: Vite with the React plugin.
-- `client/tsconfig.json`: points to the two configs below.
-- `client/tsconfig.app.json`: compiler settings for the app code.
-- `client/tsconfig.node.json`: compiler settings for the Vite config.
-- `client/src/main.tsx`: mounts React into the page.
-- `client/src/App.tsx`: the default counter page.
-- `client/src/App.css`: styles for that page.
-- `client/src/index.css`: global styles.
-- `client/src/vite-env.d.ts`: Vite type declarations.
-- `client/public/vite.svg`: placeholder favicon and logo.
-- `client/src/assets/react.svg`: placeholder React logo.
-
-### Outcome
-
-- `npm install`: succeeded, but reports 2 critical vulnerabilities, not yet investigated.
-- `npm run typecheck`: both packages passed.
-- `npm run build`: both packages built.
-- Not tested: `npm run dev`, the endpoints, the MongoDB connection and Docker.
-- Nothing is committed.
+- Type-check and build passed for both packages.
+- Code0 did not test `npm run dev`, the endpoints, the MongoDB connection or Docker.
+- `npm install` reported 2 critical vulnerabilities, not yet investigated at that point.
 
 ### What I verified myself
 
@@ -111,56 +47,25 @@ No typed prompt: **Run all** was pressed on the approved plan in the CodeZero pa
 
 ## 2026-12-13: Debug the MongoDB Atlas connection
 
-### Prompt
+<details>
+<summary>Prompt</summary>
 
 > The SRV DNS lookup fails on this machine, so instead of adding DNS code, switch to Atlas's standard (non-SRV) connection string below. Set it as MONGO_URI in server/.env: take the username and password from the current MONGO_URI and put them as user:password@ right after "mongodb://", and add rollsafe as the database name between the "/" and the "?". Never print the password or the full string. Then start the server, call GET /api/health, confirm MongoDB connected, and stop the server.
 > Then add an entry to docs/code0-log.md about debugging this Atlas connection: the error, how you traced it to Node querying 127.0.0.1 for the SRV record, and the fix. Leave out the password and connection string. Leave a heading "What I verified myself" with a blank line under it for me to fill in.
 >
 > [connection string left out]
 
-### The error
+</details>
 
-With an SRV (`mongodb+srv://`) Atlas string, the server exited with code 1 before it started listening. Its output pointed to DNS.
+**How Code0 helped**
 
-### How it was traced
+- **First error:** with an `mongodb+srv://` string the server exited before listening. Node's SRV and TXT lookups returned `ECONNREFUSED`, while the same SRV lookup through Windows succeeded. Node was querying `127.0.0.1` for DNS. Pointing it at the adapter's DNS servers, as a one-off test, connected. Why Node picks up `127.0.0.1` on this machine was not established.
+- **Fix:** switched `MONGO_URI` to Atlas's standard (non-SRV) string. No DNS code was added.
+- **Second error:** every host then rejected the TLS handshake (alert 80). The current IP address was not on the Atlas access list; it was added by hand, not by Code0.
 
-1. Looked up the records from Node: the SRV and TXT lookups both returned `ECONNREFUSED`.
-2. Looked up the SRV record through Windows (`Resolve-DnsName`): it succeeded and returned 3 records, so the record itself was fine.
-3. Asked Node which DNS server it uses (`dns.getServers()`): `127.0.0.1`, where the queries were refused. The Wi-Fi adapter is set to `8.8.8.8` and `8.8.4.4`.
-4. Started the server once with Node pointed at those two servers, with no file changes: MongoDB connected and `/api/health` returned 200.
+**Outcome**
 
-Node version: 24.16.0. Why Node picks up `127.0.0.1` on this machine was not established.
-
-### The fix
-
-Switched `MONGO_URI` in `server/.env` to Atlas's standard (non-SRV) string, which needs no SRV lookup. No DNS code was added. `server/.env` is ignored by git.
-
-### The second error
-
-After the switch, the DNS error was gone but the server still exited with code 1: the driver could not select a server. All three hosts resolved, but each rejected the TLS handshake with `tlsv1 alert internal error` (alert 80), before any password was sent.
-
-**Cause:** the current IP address was not on the Atlas Network Access list.
-
-**Fix:** added the current IP address to the access list in Atlas. No code or connection string change was needed.
-
-The SRV test above had connected earlier, so the IP address probably changed in between. This was not checked.
-
-### Outcome
-
-**The connection works.** On retry with the standard connection string:
-
-- MongoDB connected.
-- `GET /api/health` returned `200 {"status":"ok"}`.
-- The server was stopped afterwards.
-
-### How Code-Zero helped
-
-Ran the lookups and the connection tests without displaying the password, updated `server/.env`, and wrote this entry. The IP address was added to the access list by hand, not by Code-Zero.
-
-### Files changed
-
-- `server/.env`: new `MONGO_URI`.
-- `docs/code0-log.md`: this entry.
+MongoDB connected and `GET /api/health` returned 200.
 
 ### What I verified myself
 
@@ -169,9 +74,10 @@ Ran the lookups and the connection tests without displaying the password, update
 
 ---
 
-## 2026-12-13: Build the RollSafe core logic
+## 2026-12-13: Build the core schema check
 
-### Prompt
+<details>
+<summary>Prompt</summary>
 
 > Build the core logic of RollSafe in server/src/lib. No routes or UI yet.
 >
@@ -213,115 +119,84 @@ Ran the lookups and the connection tests without displaying the password, update
 > Keep functions small and typed. Explain in a few lines why each result kind (errors, dropped, changed) matters to someone about to deploy.
 > After finishing, append an entry to docs/code0-log.md with: the date, the task, the prompt I gave you, how you helped, the files you changed, and the final outcome. Leave a heading "What I verified myself" with a blank line under it for me to fill in.
 
-Change requested before approval:
+</details>
+
+<details>
+<summary>Change requested to the plan</summary>
 
 > One change to the plan: in checkDocs, don't report a value as "changed" when a string was only cast to a Date or ObjectId that represents the same value (same ISO time, same hex id). Still report other casts, like "42" to 42, and defaults. Add a test for it. Everything else is approved as planned.
 
-### How Code-Zero helped
+</details>
 
-- Wrote a plan, added the requested change to it, and built it after approval.
-- Had the PR Reviewer agent check the change, then fixed what it found:
-  - Fields named like object or Mongoose internals (`toString`, `validate`) were skipped, crashed the check or hung it. They are now rejected.
-  - Objects inside arrays of arrays were not validated. The check now uses Mongoose's async `validate()`, so `checkDocs` and `runCheck` return promises.
-  - `default` on array items, and `required` on an inner array, were silently ignored. They are now rejected.
-  - Objects in arrays now keep their `_id`, as Mongoose does by default, so real data is not reported as dropping it.
+**How Code0 helped**
 
-### Choices that affect results
+- Planned, then built the spec format, spec-to-Mongoose conversion, schema diff and two-way document check.
+- Its PR Reviewer agent found problems, which were fixed: field names such as `toString` or `validate` skipped, crashed or hung the check; objects inside nested arrays were not validated; some ignored options were accepted; objects in arrays lost their `_id`.
+- Decisions: documents that fail forward are left out of the rollback check; a required field inside an optional object applies only when the object is present; date strings count as unchanged only if ISO 8601.
 
-- Documents that fail the new schema are left out of the rollback check.
-- A required field inside an optional object is only enforced when the object is present.
-- A date string is treated as the same value only if it is ISO 8601: a date, or a date-time with `Z` or an offset.
+**Outcome**
 
-### Files changed
-
-- `server/src/lib/spec.ts`, `specToSchema.ts`, `diff.ts`, `check.ts`: new.
-- `server/src/lib/__tests__/check.test.ts`, `diff.test.ts`, `spec.test.ts`, `names.test.ts`: new.
-- `server/tsconfig.build.json`: new, keeps tests out of the build.
-- `server/package.json`: added `vitest` and the `test` script.
-- `package.json`: added the `test` script.
-- `package-lock.json`: updated by `npm install`.
-- `server/src/lib/.gitkeep`: removed.
-- `docs/code0-log.md`: this entry.
-
-### Outcome
-
-- `npm run test`: 58 of 58 tests passed.
-- `npm run typecheck` and `npm run build`: passed for both packages.
-- `npm install` reports 5 vulnerabilities (1 moderate, 4 critical), not yet investigated.
-- Not done: routes and UI. Nothing was tried against real collection data, and nothing is committed.
+58 of 58 tests, type-check and build passed. Nothing was tried against real collection data.
 
 ### What I verified myself
 
+- I asked about Code0's design choices, then read and approved its plan.
+- I watched the test run finish with 58/58 passing.
+- I ran `npm audit --omit=dev` and found 2 critical issues in the `mongodb` driver, which comes in through Mongoose.
 
 ---
 
-## 2026-12-13: Upgrade Mongoose to 9 for the driver vulnerabilities
+## 2026-12-13: Upgrade to Mongoose 9 to fix critical vulnerabilities
 
-### Prompt
+<details>
+<summary>Prompt</summary>
 
 > npm audit --omit=dev reports critical vulnerabilities in the mongodb driver that mongoose depends on; the fix is mongoose 9.13.4 or later. Upgrade mongoose in the server package to the latest 9.x. Check its migration notes for anything that affects our code (validate(), strict mode, casting, sub-schemas, new mongoose.Mongoose(), connect options), and fix what breaks. Then run npm test, npm run typecheck, npm run build and npm audit --omit=dev, start the server, call GET /api/health to confirm MongoDB still connects, and stop it. Do not change any test's expected values to make it pass: if a test fails because Mongoose 9 behaves differently, stop and tell me which test and why. Tell me what changed in our code because of the upgrade. Add an entry for this task to docs/code0-log.md.
 
-### How Code-Zero helped
+</details>
 
-- Confirmed the audit finding before changing anything.
-- Read the Mongoose 9 migration guide and compared it with our code. The guide does not cover `validate()`, strict mode, `new mongoose.Mongoose()` or connect options, so those rest on the tests and the live start.
-- Upgraded mongoose from 8.24.13 to 9.13.4 (mongodb driver 6.20.0 to 7.9.1).
-- No source code or test needed changing.
+**How Code0 helped**
 
-### Files changed
+- Confirmed the audit finding, checked the Mongoose 9 migration guide against the code and upgraded from 8.24.13 to 9.13.4. No source code or test needed changing.
+- The guide does not cover `validate()`, strict mode or connect options, so those rest on the tests and a live start.
 
-- `server/package.json`: `mongoose` is now `^9.13.4`.
-- `package-lock.json`: updated by `npm install`.
-- `docs/code0-log.md`: this entry.
+**Outcome**
 
-### Outcome
-
-- `npm test`: 58 of 58 tests passed, none edited.
-- `npm run typecheck` and `npm run build`: passed for both packages.
-- `npm audit --omit=dev`: 0 vulnerabilities.
-- Server: MongoDB connected, `GET /api/health` returned `200 {"status":"ok"}`, then it was stopped.
-- A full `npm audit`, which includes development tools, still reports 3 vulnerabilities (1 moderate, 2 critical), not yet investigated.
-- Not committed.
+58 of 58 tests passed, none edited. `npm audit --omit=dev`: 0 vulnerabilities; 3 development-only findings remained. The server connected to MongoDB.
 
 ### What I verified myself
 
+- I ran `npm test` myself (58/58) and spotted Mongoose reserved-name warnings that the summary didn't mention.
 
 ---
 
 ## 2026-12-13: Silence Mongoose's reserved-name warnings
 
-### Prompt
+<details>
+<summary>Prompt</summary>
 
 > During npm test, Mongoose 9 prints "reserved schema pathname" warnings for field names like errors, isNew, init and get, shown before names.test. First confirm where they come from and whether names.test checks that documents with those field names still validate correctly. If it does, pass suppressReservedKeysWarning: true in specToSchema only, with a code comment saying why it is safe and which test covers it. If it does not, tell me before changing anything. Add a known-limitations line to the docs about user fields that share Mongoose's reserved names. Do not change any test's expected values. Run npm test and confirm the warnings are gone and 58 of 58 still pass. Add an entry to docs/code0-log.md with "What I verified myself" left blank.
 
-### How Code-Zero helped
+</details>
 
-- Traced the warnings to Mongoose's `Schema.path()`, reached when `names.test` runs `specToSchema`.
-- Confirmed `names.test` checks the printed names: a missing value and a bad value fail and a good value passes, at the top level, inside an object and inside an array of objects.
-- Found that Mongoose also reserves `remove`, which the test did not try, and added it to the test's list of names.
+**How Code0 helped**
 
-### Files changed
+- Traced the warnings to `Schema.path()`, confirmed the tests show those field names still validate, then suppressed the warning in one place with a comment.
+- Found one more reserved name, `remove`, and added it to the test.
 
-- `server/src/lib/specToSchema.ts`: `suppressReservedKeysWarning: true`, with a comment.
-- `server/src/lib/__tests__/names.test.ts`: added `remove` to the names tried. No expected value changed.
-- `docs/known-limitations.md`: new.
-- `docs/code0-log.md`: this entry.
+**Outcome**
 
-### Outcome
-
-- `npm test`: 58 of 58 tests passed, with no warnings.
-- `npm run typecheck`: passed for both packages.
-- Limit of the coverage: the test uses required number fields only, not other field types or rollback.
-- Not committed.
+58 of 58 tests passed with no warnings. The coverage uses required number fields only, not other types or rollback.
 
 ### What I verified myself
 
 
 ---
 
-## 2026-12-13: Add the RollSafe API
+## 2026-12-13: Build the REST API
 
-### Prompt
+<details>
+<summary>Prompt</summary>
 
 > Add the RollSafe API on top of server/src/lib. Use the existing central error handler for every error. Note that checkDocs and runCheck are async, so await them.
 >
@@ -345,91 +220,66 @@ Change requested before approval:
 >
 > After finishing, append an entry to docs/code0-log.md with: the date, the task, the prompt I gave you, how you helped, the files you changed, and the final outcome. Leave a heading "What I verified myself" with a blank line under it for me to fill in.
 
-Change to the plan:
+</details>
+
+<details>
+<summary>Change requested to the plan</summary>
 
 > One change: GET /api/runs should leave out the full result and return only _id, collectionId, verdict, result.summary and timestamps. GET /api/runs/:id still returns the whole run. Also add the 16 MB run-result limit to docs/known-limitations.md.
 
-Follow-up after the tests were blocked:
+</details>
+
+<details>
+<summary>Follow-up after the tests were blocked</summary>
 
 > Don't try MongoDB 7, Docker or Community Server. Keep mongodb-memory-server as the default, since it will run in CI on Linux. Add one switch: if TEST_MONGO_URI is set, the integration tests connect to it instead of starting mongodb-memory-server. Add a guard that throws before connecting unless the database name in that URI ends with _test, so the tests can never drop collections in the real rollsafe database, and a test for that guard. On my machine, add TEST_MONGO_URI to server/.env using the same Atlas connection as MONGO_URI but with the database rollsafe_test. Never print or log either URI. Raise test timeouts if Atlas is slow. Then run the integration tests and finish the remaining tasks from the plan: the audit report, the 16 MB limitation line, the log entry and the reviewer checks.
 
-### How Code-Zero helped
+</details>
 
-- Planned the work, then built it after approval.
-- Found that Windows Smart App Control blocked the unsigned `mongod.exe` used by `mongodb-memory-server`, and stopped to ask.
-- Added the `TEST_MONGO_URI` switch and its guard, and ran the tests against `rollsafe_test` on Atlas.
-- Had the Security Reviewer and PR Reviewer agents check the change, then fixed:
-  - Small requests could exhaust the server's memory. Specs and check size are now limited.
-  - Some Extended JSON was silently altered on upload. It is now rejected.
-  - Some bad input returned 500 (bad regular expressions, unstorable keys, unsupported charset, badly encoded URL).
+**How Code0 helped**
 
-### Limits added after review
+- Planned, then built the models, routes, Extended JSON upload, seed data and integration tests.
+- Stopped to ask when Windows Smart App Control blocked the in-memory MongoDB binary, then added the `TEST_MONGO_URI` switch and its safety guard.
+- Its Security Reviewer and PR Reviewer agents found problems, which were fixed: small requests could exhaust server memory (size limits added); some Extended JSON was silently altered (now rejected); some bad input returned 500.
 
-- A spec: 200 fields, 100-character names, 1,000 `enum` values, 1,000 characters of `default` values.
-- A run: spec fields times documents and array items at most 200,000.
-- Documents: no regular expressions, DBRefs or other unlisted `$` wrappers, no `constructor`, `prototype` or `_bsontype` keys, at most 90 levels of nesting.
+**Outcome**
 
-### Files changed
-
-- `server/src/models/SampleCollection.ts`, `Run.ts`: new.
-- `server/src/routes/collections.ts`, `runs.ts`, `schemas.ts`: new.
-- `server/src/lib/ejson.ts`, `limits.ts`, `httpErrors.ts`: new.
-- `server/src/lib/check.ts`, `spec.ts`: faster path lookups, two helpers exported, null characters rejected in names.
-- `server/src/app.ts`, `middleware/errors.ts`: routes, 1 MB limit, new error responses.
-- `server/src/seed.ts`, `server/samples/*.json`: new.
-- `server/src/__tests__/api.test.ts`, `testDatabase.ts`, `testDatabase.test.ts`: new.
-- `package.json`, `server/package.json`, `package-lock.json`: `seed` script and test dependencies.
-- `server/.env.example`: documents `TEST_MONGO_URI`. `server/.env` (not in git): added it.
-- `docs/known-limitations.md`: 16 MB run limit.
-- `docs/code0-log.md`: this entry.
-
-### Outcome
-
-- `npm test`: 119 of 119 passed, using Atlas. No existing expected value changed.
-- `npm run typecheck` and `npm run build`: passed.
-- The default `mongodb-memory-server` path has not run successfully; CI on Linux will be its first real test.
-- `npm run seed` was not run.
-- `npm audit`: 6 development-only findings (5 critical, 1 moderate). `npm audit fix` without `--force` covers the `mongodb-memory-server` chain; the Vitest ones need a major upgrade. Nothing was fixed.
-- Not committed.
+119 of 119 tests passed against Atlas; type-check and build passed. The in-memory test path had not yet run successfully, and `npm run seed` was not run. `npm audit` showed 6 development-only findings (5 critical, 1 moderate). Code0 reported that `npm audit fix` covered part of them, which the next entry corrects.
 
 ### What I verified myself
 
+- In Atlas Data Explorer, I saw the 1 seeded document in `rollsafe.samplecollections`.
+- In the browser, `/api/collections/abc` returned 400 "Validation failed" (it needs a 24-character hex id), and `/api/collections/507f1f77bcf86cd799439011` returned 404 Not Found.
 
 ---
 
-## 2026-12-13: Apply the non-breaking audit fix and record limitations
+## 2026-12-13: Apply the audit fix and record limitations
 
-### Prompt
+<details>
+<summary>Prompt</summary>
 
 > Run npm audit fix without --force, then npm test, npm run typecheck and npm run build. Leave Vitest 5 for later. Add to docs/known-limitations.md: the remaining dev-only audit findings that need Vitest 5 (not shipped to production), that an ObjectId and the same id as text look identical in a saved result, and that deleting a collection while a run is being created can leave that run behind. Add a log entry with "What I verified myself" left blank.
 
-### How Code-Zero helped
+</details>
 
-- Ran `npm audit fix` without `--force`. All 6 findings remain.
-- Checked why, and corrected the previous entry: it said the fix covers the `mongodb-memory-server` chain, which is wrong. `mongodb-memory-server-core` 11.5.0, the last 11.x release, requires the driver `~7.5.0`, which is affected. Only `mongodb-memory-server` 12, a major upgrade, moves past it.
-- Recorded both groups of dev-only findings in the known limitations, not only the Vitest ones.
+**How Code0 helped**
 
-### Files changed
+- Ran `npm audit fix` without `--force`, checked why it fixed nothing and **corrected its own previous claim**: the remaining findings all need major upgrades.
+- Recorded them and two other limitations in [known-limitations.md](known-limitations.md).
 
-- `docs/known-limitations.md`: three new limitations.
-- `docs/code0-log.md`: this entry.
+**Outcome**
 
-### Outcome
-
-- `npm audit fix`: fixed nothing; 6 development-only findings remain (5 critical, 1 moderate).
-- `npm audit --omit=dev`: 0 vulnerabilities.
-- `npm test`: 119 of 119 passed, using Atlas.
-- `npm run typecheck` and `npm run build`: passed.
-- Neither Vitest 5 nor `mongodb-memory-server` 12 was installed.
+6 development-only findings remained; 0 in production dependencies. 119 of 119 tests, type-check and build passed.
 
 ### What I verified myself
 
 
 ---
 
-## 2026-12-14: Build the RollSafe React client
+## 2026-12-14: Build the React client
 
-### Prompt
+<details>
+<summary>Prompt</summary>
 
 > Build the RollSafe React client in client/ using react-router and plain CSS, no UI library. Use design/rollsafe-mock.html as the visual reference: copy its look (colours, fonts, white header with green accent, summary card, panels, field map, document fingerprint grid, Forward/Rollback switch, tabs, tables, dialog), but not its JavaScript or fake data. Wire everything to our real API and types.
 >
@@ -441,45 +291,22 @@ Follow-up after the tests were blocked:
 >
 > Put all fetch calls in client/src/api.ts with typed responses, read the base URL from VITE_API_URL, and use the Vite dev proxy for /api. Every page needs loading, empty and error states, and must work on a phone-width screen. Remove the mock's "synthetic data" footer. Run typecheck and build. Then append an entry to docs/code0-log.md with the date, the task, the prompt, how you helped, the files you changed and the outcome, with a "What I verified myself" heading left blank.
 
-### How Code-Zero helped
+</details>
 
-- Wrote a plan, and built it after approval.
-- Had the PR Reviewer agent check the change. It asked for two fixes before merging, both made:
-  - The field dialog showed 0 affected documents for a field inside a dropped or rewritten parent.
-  - The rollback view of a document did not say which fields the new schema had already dropped.
-- Also fixed from the review: squashed field map symbols on narrow screens, no notice when History is cut off at 50 runs per collection, a dialog closing after a text drag, the chosen collection resetting on "New check", a risk in the scroll effect, and tables breaking words apart.
-- Left as it is: focus is lost after going from the field dialog to a document.
+**How Code0 helped**
 
-### Choices made
+- Planned, then built the four pages from the design mock, wired to the real API and types.
+- Its PR Reviewer agent asked for two fixes, both made: the field dialog showed 0 affected documents for a field inside a dropped parent, and the rollback view did not show fields already dropped. Several smaller issues were fixed too.
+- Left as is: focus is lost after going from the field dialog to a document.
+- Decisions: the copied report never includes document values; History merges one request per collection.
 
-- `GET /api/runs` needs a `collectionId`, so History asks once per collection and merges the lists.
-- The copied report names fields and error kinds, never document values.
-- "Result" shows in the header only while a result is open.
-- Field map colours show the risk of the schema change, also in the rollback view.
+**Outcome**
 
-### Files changed
-
-- `client/src/api.ts`: every request, with types.
-- `client/src/main.tsx`, `App.tsx`, `styles.css`: routes, header and styles.
-- `client/src/pages/`: `CollectionsPage.tsx`, `CheckPage.tsx`, `ResultPage.tsx`, `HistoryPage.tsx`.
-- `client/src/components/`: `Dialog.tsx`, `DocumentView.tsx`, `FieldMap.tsx`, `FindingTabs.tsx`, `Fingerprint.tsx`, `States.tsx`, `SummaryCard.tsx`, `VerdictFlag.tsx`, `useLoad.ts`.
-- `client/src/lib/results.ts`, `results.test.ts`: the result logic and its tests.
-- `client/vite.config.ts`: the `/api` proxy. `client/.env.example`: `VITE_API_URL`.
-- `client/package.json`, `package-lock.json`: `react-router`, `vitest` and the `test` script.
-- `client/index.html`, `client/public/logo.svg`: new icon.
-- Removed the starter page's `App.css`, `index.css`, `react.svg` and `vite.svg`.
-- `server/src/lib/types.ts`: new, the result types shared with the client. `check.ts` and `diff.ts` use it.
-- `docs/code0-log.md`: this entry.
-
-### Outcome
-
-- `npm run typecheck` and `npm run build`: passed.
-- `npm test`: 119 server tests (using Atlas) and 12 new client tests passed.
-- **Not tried in a browser.** Layout, phone width and clicking through are unchecked. The client tests cover only the result logic, not the screens.
-- The fixes made after the review were not reviewed again.
-- Not committed.
+Type-check and build passed; 119 server and 12 client tests passed. **Not tried in a browser** at this point, and the fixes made after the review were not reviewed again.
 
 ### What I verified myself
 
-
-
+- I reviewed and approved the plan. I kept History merging one request per collection, because making `collectionId` optional would have meant editing a test that expects 400.
+- The copied report leaves out document values, so it can't publish sample data. Types are shared with `import type`, so client and server can't drift.
+- I ran the example check in the browser: BLOCK, 30/30 documents failing, 3 changed fields.
+- I clicked through the document dialogs (#1, #30), the rollback view, the rollback dialog (#28, skipped with a reason), History and the errors table.
