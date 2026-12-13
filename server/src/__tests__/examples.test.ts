@@ -7,8 +7,20 @@ import { specSchema } from "../lib/spec.js";
 const read = async (file: string) =>
   JSON.parse(await readFile(new URL(`../../samples/${file}`, import.meta.url), "utf8")) as unknown;
 
-// The three examples offered on the New check page, against the same current schema.
+// The four examples offered on the New check page, against the same current schema.
 describe("example specs", () => {
+  it("gives a mix of blocked, warned and safe documents for the mixed example", async () => {
+    const { forward, verdict } = await runCheck(
+      specSchema.parse(await read("users.old-spec.json")),
+      specSchema.parse(await read("users.mixed-spec.json")),
+      parseDocuments((await read("users.json")) as unknown[]),
+    );
+    const blocked = forward.filter((doc) => doc.errors.length > 0);
+    const clean = forward.filter((doc) => !doc.errors.length && !doc.dropped.length && !doc.changed.length);
+    expect(verdict).toBe("block");
+    expect([blocked.length, forward.length - blocked.length - clean.length, clean.length]).toEqual([6, 6, 18]);
+  });
+
   it.each([
     ["block", "users.json", "users.new-spec.json"],
     ["warn", "users.json", "users.warn-spec.json"],

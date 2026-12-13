@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import blockSpec from "../../../server/samples/users.new-spec.json?raw";
+import mixedSpec from "../../../server/samples/users.mixed-spec.json?raw";
 import currentSpec from "../../../server/samples/users.old-spec.json?raw";
 import safeSpec from "../../../server/samples/users.safe-spec.json?raw";
 import warnSpec from "../../../server/samples/users.warn-spec.json?raw";
@@ -8,11 +9,12 @@ import { createRun, listCollections } from "../api";
 import { Empty, ErrorMessage, LoadError, Loading } from "../components/States";
 import { useLoad } from "../components/useLoad";
 
-/** One example per verdict, with the sample collection it is written for. */
+/** One example per verdict, and one whose documents differ, each with its sample collection. */
 const EXAMPLES = [
-  { verdict: "block", collection: "users", spec: blockSpec },
-  { verdict: "warn", collection: "users", spec: warnSpec },
-  { verdict: "safe", collection: "users-clean", spec: safeSpec },
+  { label: "block", collection: "users", spec: blockSpec },
+  { label: "warn", collection: "users", spec: warnSpec },
+  { label: "safe", collection: "users-clean", spec: safeSpec },
+  { label: "mixed", collection: "users", spec: mixedSpec },
 ];
 
 export function CheckPage() {
@@ -71,18 +73,18 @@ export function CheckPage() {
       <div className="page-head">
         <h1>New check</h1>
         <div className="row" role="group" aria-label="Load an example">
-          {EXAMPLES.map(({ verdict, collection, spec }) => {
+          {EXAMPLES.map(({ label, collection, spec }) => {
             const id = idNamed(collection);
             return (
               <button
-                key={verdict}
+                key={label}
                 className="secondary small"
                 type="button"
                 disabled={running || !id}
                 title={id ? `Uses the "${collection}" collection` : `Needs the "${collection}" collection (npm run seed)`}
                 onClick={() => id && loadExample(id, spec)}
               >
-                Example: {verdict}
+                Example: {label}
               </button>
             );
           })}

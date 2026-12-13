@@ -34,7 +34,7 @@ The checks run in memory. The sample documents are never modified.
 ## Features
 
 - **Collections:** add sample documents by pasting JSON or uploading a `.json` file. MongoDB Extended JSON is accepted, so Atlas and Compass exports with `$oid` and `$date` work.
-- **New check:** edit both schemas side by side with live JSON validation, or load one of three built-in examples.
+- **New check:** edit both schemas side by side with live JSON validation, or load one of four built-in examples.
 - **Result:** a verdict with a one-line reason, a forward and rollback switch, a field map of the schema diff, a one-cell-per-document "fingerprint" grid, and tables of errors, dropped fields and changed values. Open any document to see its original JSON with the findings marked.
 - **Copy report:** a short Markdown summary for a pull request comment. It names fields and error kinds, never document values.
 - **History:** past checks, filterable by collection.
@@ -48,7 +48,7 @@ The checks run in memory. The sample documents are never modified.
 
 ## Screenshots
 
-To try the live app, open **New check**, press **Example: block**, **Example: warn** or **Example: safe**, then **Run check**.
+To try the live app, open **New check**, press **Example: block**, **Example: warn**, **Example: safe** or **Example: mixed**, then **Run check**.
 
 | Collections | New check |
 | --- | --- |
@@ -80,6 +80,7 @@ To try the live app, open **New check**, press **Example: block**, **Example: wa
 | **Example: block** | `users` | Requires `country`, turns `postcode` into a number and removes two `role` values. All 30 documents fail forward | **block** |
 | **Example: warn** | `users` | Removes `age`, so strict mode drops it from 28 documents and one value is rewritten | **warn** |
 | **Example: safe** | `users-clean` | Adds an optional `country` and allows one more `role` value | **safe** |
+| **Example: mixed** | `users` | Narrows `role` to `admin` and `user`: 6 documents fail, 6 have values rewritten and 18 pass | **block** |
 
 The safe example has its own collection because no change to `age` can be safe for `users`, where one document holds `"not given"`.
 
@@ -229,9 +230,9 @@ Run these from the repository root.
 
 ## Tests and CI
 
-139 tests with Vitest:
+140 tests with Vitest:
 
-- **Server (123):** the core logic, the three examples, and API tests with supertest against a real MongoDB, including hostile input.
+- **Server (124):** the core logic, the four examples, and API tests with supertest against a real MongoDB, including hostile input.
 - **Client (16):** the result logic. The screens have no automated tests.
 
 The API tests use `mongodb-memory-server` by default. To use your own database instead, set `TEST_MONGO_URI`. **The tests delete data**, so they refuse any database whose name does not end in `_test`.
