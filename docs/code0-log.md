@@ -253,4 +253,37 @@ Change requested before approval:
 ### What I verified myself
 
 
+---
+
+## 2026-12-13: Upgrade Mongoose to 9 for the driver vulnerabilities
+
+### Prompt
+
+> npm audit --omit=dev reports critical vulnerabilities in the mongodb driver that mongoose depends on; the fix is mongoose 9.13.4 or later. Upgrade mongoose in the server package to the latest 9.x. Check its migration notes for anything that affects our code (validate(), strict mode, casting, sub-schemas, new mongoose.Mongoose(), connect options), and fix what breaks. Then run npm test, npm run typecheck, npm run build and npm audit --omit=dev, start the server, call GET /api/health to confirm MongoDB still connects, and stop it. Do not change any test's expected values to make it pass: if a test fails because Mongoose 9 behaves differently, stop and tell me which test and why. Tell me what changed in our code because of the upgrade. Add an entry for this task to docs/code0-log.md.
+
+### How Code-Zero helped
+
+- Confirmed the audit finding before changing anything.
+- Read the Mongoose 9 migration guide and compared it with our code. The guide does not cover `validate()`, strict mode, `new mongoose.Mongoose()` or connect options, so those rest on the tests and the live start.
+- Upgraded mongoose from 8.24.13 to 9.13.4 (mongodb driver 6.20.0 to 7.9.1).
+- No source code or test needed changing.
+
+### Files changed
+
+- `server/package.json`: `mongoose` is now `^9.13.4`.
+- `package-lock.json`: updated by `npm install`.
+- `docs/code0-log.md`: this entry.
+
+### Outcome
+
+- `npm test`: 58 of 58 tests passed, none edited.
+- `npm run typecheck` and `npm run build`: passed for both packages.
+- `npm audit --omit=dev`: 0 vulnerabilities.
+- Server: MongoDB connected, `GET /api/health` returned `200 {"status":"ok"}`, then it was stopped.
+- A full `npm audit`, which includes development tools, still reports 3 vulnerabilities (1 moderate, 2 critical), not yet investigated.
+- Not committed.
+
+### What I verified myself
+
+
 
