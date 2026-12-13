@@ -103,6 +103,9 @@ No typed prompt: **Run all** was pressed on the approved plan in the CodeZero pa
 
 ### What I verified myself
 
+- I ran `npm run dev`; both the client (5173) and the server (4000) started.
+- I saw "Connected to MongoDB" in the terminal.
+- I ran `git check-ignore` and checked the commit file list: `server/.env` was not committed, only `.env.example`.
 
 ---
 
@@ -158,6 +161,94 @@ Ran the lookups and the connection tests without displaying the password, update
 
 - `server/.env`: new `MONGO_URI`.
 - `docs/code0-log.md`: this entry.
+
+### What I verified myself
+
+- After the DNS fix, the connection failed with a TLS error. My IP had changed since the night before and wasn't on the Atlas access list. I added my current IP in Atlas and the server connected.
+- I agreed with switching to the standard connection string instead of adding DNS code, because it needs no code change.
+
+---
+
+## 2026-12-13: Build the RollSafe core logic
+
+### Prompt
+
+> Build the core logic of RollSafe in server/src/lib. No routes or UI yet.
+>
+> RollSafe checks whether a Mongoose schema change is safe for the data already in a collection, in both directions.
+>
+> 1. src/lib/spec.ts: a zod schema for a "field spec", the JSON format users paste instead of Mongoose code. A spec is { fields: { [name]: FieldSpec } } where FieldSpec has:
+>    type: "string" | "number" | "boolean" | "date" | "objectId" | "array" | "object"
+>    optional: required (boolean), default (any), enum (array), min, max, minLength, maxLength
+>    for "array": of (a FieldSpec for the items); for "object": fields (nested FieldSpecs).
+>    Export the TypeScript types inferred from it.
+>
+> 2. src/lib/specToSchema.ts: turn a spec into a real Mongoose Schema (strict mode on). Use Mongoose's own validators, don't write a custom validator.
+>
+> 3. src/lib/diff.ts: diffSpecs(oldSpec, newSpec) returns a list of changes with path, kind (added, removed, typeChanged, requiredAdded, requiredRemoved, enumNarrowed, enumWidened, limitTightened, limitLoosened, defaultChanged) and a risk level (safe, warn, danger). Handle nested paths like "address.city".
+>
+> 4. src/lib/check.ts:
+>    checkDocs(spec, docs) validates each document with Mongoose without writing to any database. For each doc report:
+>      - errors: Mongoose validation or cast errors (path, kind, message)
+>      - dropped: fields that strict mode would silently remove
+>      - changed: fields whose value Mongoose would cast or fill with a default (path, before, after)
+>    runCheck(oldSpec, newSpec, docs) returns:
+>      - diff: diffSpecs result
+>      - forward: checkDocs(newSpec, docs), meaning "do existing documents survive the new schema?"
+>      - rollback: take each doc as the new schema would save it (casts and defaults applied), then checkDocs(oldSpec, thoseDocs), meaning "if we roll back the code, does data written by the new version still work?"
+>      - summary counts and a verdict: "block" if any forward or rollback errors, "warn" if any dropped/changed values or danger-level diff items, otherwise "safe".
+>    Cap docs at 500 and return a clear error if there are more.
+>
+> 5. Tests with vitest in server/src/lib/__tests__, covering at least:
+>    - adding a required field with no default: forward fails
+>    - the same field with a default: forward passes, value shows as changed
+>    - narrowing an enum when some docs use the removed value: forward fails on exactly those docs
+>    - changing a string field to number where some docs hold "abc": forward cast error on those docs
+>    - adding a new field: rollback reports it as dropped by the old schema
+>    - removing a field: forward reports it as dropped
+>    - nested path change inside an object field
+>    - invalid spec JSON is rejected by the zod schema
+>    Add "test" scripts to server and root package.json.
+>
+> Keep functions small and typed. Explain in a few lines why each result kind (errors, dropped, changed) matters to someone about to deploy.
+> After finishing, append an entry to docs/code0-log.md with: the date, the task, the prompt I gave you, how you helped, the files you changed, and the final outcome. Leave a heading "What I verified myself" with a blank line under it for me to fill in.
+
+Change requested before approval:
+
+> One change to the plan: in checkDocs, don't report a value as "changed" when a string was only cast to a Date or ObjectId that represents the same value (same ISO time, same hex id). Still report other casts, like "42" to 42, and defaults. Add a test for it. Everything else is approved as planned.
+
+### How Code-Zero helped
+
+- Wrote a plan, added the requested change to it, and built it after approval.
+- Had the PR Reviewer agent check the change, then fixed what it found:
+  - Fields named like object or Mongoose internals (`toString`, `validate`) were skipped, crashed the check or hung it. They are now rejected.
+  - Objects inside arrays of arrays were not validated. The check now uses Mongoose's async `validate()`, so `checkDocs` and `runCheck` return promises.
+  - `default` on array items, and `required` on an inner array, were silently ignored. They are now rejected.
+  - Objects in arrays now keep their `_id`, as Mongoose does by default, so real data is not reported as dropping it.
+
+### Choices that affect results
+
+- Documents that fail the new schema are left out of the rollback check.
+- A required field inside an optional object is only enforced when the object is present.
+- A date string is treated as the same value only if it is ISO 8601: a date, or a date-time with `Z` or an offset.
+
+### Files changed
+
+- `server/src/lib/spec.ts`, `specToSchema.ts`, `diff.ts`, `check.ts`: new.
+- `server/src/lib/__tests__/check.test.ts`, `diff.test.ts`, `spec.test.ts`, `names.test.ts`: new.
+- `server/tsconfig.build.json`: new, keeps tests out of the build.
+- `server/package.json`: added `vitest` and the `test` script.
+- `package.json`: added the `test` script.
+- `package-lock.json`: updated by `npm install`.
+- `server/src/lib/.gitkeep`: removed.
+- `docs/code0-log.md`: this entry.
+
+### Outcome
+
+- `npm run test`: 58 of 58 tests passed.
+- `npm run typecheck` and `npm run build`: passed for both packages.
+- `npm install` reports 5 vulnerabilities (1 moderate, 4 critical), not yet investigated.
+- Not done: routes and UI. Nothing was tried against real collection data, and nothing is committed.
 
 ### What I verified myself
 
