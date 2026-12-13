@@ -113,8 +113,10 @@ function inspector(spec: Spec) {
     }) as Doc;
 
     const comparison: Comparison = {
-      errorPaths: failures.map(([path]) => path),
-      castPaths: failures.filter(([, error]) => error.name === "CastError").map(([path]) => path),
+      errorPaths: withParents(failures.map(([path]) => path)),
+      castPaths: withParents(
+        failures.filter(([, error]) => error.name === "CastError").map(([path]) => path),
+      ),
       generatedIds,
       dropped: [],
       changed: [],
@@ -164,18 +166,19 @@ function generatedIdPaths(spec: Spec): Set<string> {
 }
 
 function toFieldErrors(failures: Failure[]): FieldError[] {
-  const paths = failures.map(([path]) => path);
+  const parents = new Set(failures.flatMap(([path]) => parentsOf(path)));
   return (
     failures
       // Mongoose also reports the parent of a failing nested field; keep only the field itself.
-      .filter(([path, error]) => error.name !== "ValidationError" || !hasBelow(paths, path))
+      .filter(([path, error]) => error.name !== "ValidationError" || !parents.has(path))
       .map(([path, error]) => ({ path, kind: error.kind ?? error.name, message: error.message }))
   );
 }
 
 interface Comparison {
-  errorPaths: string[];
-  castPaths: string[];
+  /** Paths with an error, and every parent of those paths. */
+  errorPaths: Set<string>;
+  castPaths: Set<string>;
   generatedIds: Set<string>;
   dropped: string[];
   changed: FieldChange[];
@@ -208,12 +211,17 @@ function compareValues(before: unknown, after: unknown, path: string, out: Compa
 
 /** A difference caused by a failed cast is already in `errors`, so it is not reported twice. */
 function isExplained(path: string, after: unknown, out: Comparison): boolean {
-  const isAt = (paths: string[]) => paths.includes(path) || hasBelow(paths, path);
-  return isAt(out.castPaths) || (after === undefined && isAt(out.errorPaths));
+  return out.castPaths.has(path) || (after === undefined && out.errorPaths.has(path));
 }
 
-function hasBelow(paths: string[], parent: string): boolean {
-  return paths.some((path) => path.startsWith(`${parent}.`));
+/** "a.b.c" gives "a" and "a.b". */
+function parentsOf(path: string): string[] {
+  const parts = path.split(".");
+  return parts.slice(1).map((_part, i) => parts.slice(0, i + 1).join("."));
+}
+
+function withParents(paths: string[]): Set<string> {
+  return new Set(paths.flatMap((path) => [...parentsOf(path), path]));
 }
 
 function isSameValue(before: unknown, after: unknown): boolean {
@@ -235,7 +243,7 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[
  * The instant an ISO 8601 string names, or null. A time without a zone is not
  * accepted, because its meaning depends on the machine that reads it.
  */
-function isoTime(value: string): number | null {
+export function isoTime(value: string): number | null {
   const match = ISO_DATE.exec(value);
   if (!match) return null;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
@@ -245,7 +253,7 @@ function isoTime(value: string): number | null {
   return Number.isNaN(time) ? null : time;
 }
 
-function isPlainObject(value: unknown): value is Doc {
+export function isPlainObject(value: unknown): value is Doc {
   if (typeof value !== "object" || value === null) return false;
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;

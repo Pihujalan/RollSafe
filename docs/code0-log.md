@@ -317,4 +317,112 @@ Change requested before approval:
 ### What I verified myself
 
 
+---
+
+## 2026-12-13: Add the RollSafe API
+
+### Prompt
+
+> Add the RollSafe API on top of server/src/lib. Use the existing central error handler for every error. Note that checkDocs and runCheck are async, so await them.
+>
+> Models in src/models:
+> - SampleCollection: name (unique, 2-60 chars), description (optional), documents (array of plain objects, 1-500 items), timestamps.
+> - Run: collectionId (ref), oldSpec, newSpec, result (the runCheck output), verdict, timestamps. Index on collectionId + createdAt.
+>
+> Routes in src/routes, every body and :id validated with zod:
+> - POST /api/collections, GET /api/collections (without the documents array, with a count instead), GET /api/collections/:id, DELETE /api/collections/:id (also deletes its runs)
+> - POST /api/runs { collectionId, oldSpec, newSpec }: validate both specs, load the collection, call runCheck, save and return the Run
+> - GET /api/runs?collectionId=..., newest first, limit 50; GET /api/runs/:id
+> Return 404 for missing ids, 400 with details for bad input, 409 for duplicate collection names, 413 for bodies over 1 MB.
+>
+> When a collection is created, parse its documents as MongoDB Extended JSON using EJSON from the bson package that already comes with mongoose (no new dependency), so Atlas and Compass exports with {"$oid": ...} and {"$date": ...} values work.
+>
+> Add server/src/seed.ts and an npm script "seed" that creates a "users" sample collection of about 30 realistic but messy documents (some missing fields, some numbers stored as strings, one unexpected role value), plus example old/new specs in server/samples/ that show a dangerous change.
+>
+> Integration tests with vitest + supertest + mongodb-memory-server for: create collection, duplicate name, bad id, an Extended JSON upload, run a safe change, run a blocking change, list runs. Do not change any existing test's expected values.
+>
+> At the end, run the full npm audit (including dev tools) and tell me what each vulnerability is and whether a non-breaking fix exists. Do not run npm audit fix --force.
+>
+> After finishing, append an entry to docs/code0-log.md with: the date, the task, the prompt I gave you, how you helped, the files you changed, and the final outcome. Leave a heading "What I verified myself" with a blank line under it for me to fill in.
+
+Change to the plan:
+
+> One change: GET /api/runs should leave out the full result and return only _id, collectionId, verdict, result.summary and timestamps. GET /api/runs/:id still returns the whole run. Also add the 16 MB run-result limit to docs/known-limitations.md.
+
+Follow-up after the tests were blocked:
+
+> Don't try MongoDB 7, Docker or Community Server. Keep mongodb-memory-server as the default, since it will run in CI on Linux. Add one switch: if TEST_MONGO_URI is set, the integration tests connect to it instead of starting mongodb-memory-server. Add a guard that throws before connecting unless the database name in that URI ends with _test, so the tests can never drop collections in the real rollsafe database, and a test for that guard. On my machine, add TEST_MONGO_URI to server/.env using the same Atlas connection as MONGO_URI but with the database rollsafe_test. Never print or log either URI. Raise test timeouts if Atlas is slow. Then run the integration tests and finish the remaining tasks from the plan: the audit report, the 16 MB limitation line, the log entry and the reviewer checks.
+
+### How Code-Zero helped
+
+- Planned the work, then built it after approval.
+- Found that Windows Smart App Control blocked the unsigned `mongod.exe` used by `mongodb-memory-server`, and stopped to ask.
+- Added the `TEST_MONGO_URI` switch and its guard, and ran the tests against `rollsafe_test` on Atlas.
+- Had the Security Reviewer and PR Reviewer agents check the change, then fixed:
+  - Small requests could exhaust the server's memory. Specs and check size are now limited.
+  - Some Extended JSON was silently altered on upload. It is now rejected.
+  - Some bad input returned 500 (bad regular expressions, unstorable keys, unsupported charset, badly encoded URL).
+
+### Limits added after review
+
+- A spec: 200 fields, 100-character names, 1,000 `enum` values, 1,000 characters of `default` values.
+- A run: spec fields times documents and array items at most 200,000.
+- Documents: no regular expressions, DBRefs or other unlisted `$` wrappers, no `constructor`, `prototype` or `_bsontype` keys, at most 90 levels of nesting.
+
+### Files changed
+
+- `server/src/models/SampleCollection.ts`, `Run.ts`: new.
+- `server/src/routes/collections.ts`, `runs.ts`, `schemas.ts`: new.
+- `server/src/lib/ejson.ts`, `limits.ts`, `httpErrors.ts`: new.
+- `server/src/lib/check.ts`, `spec.ts`: faster path lookups, two helpers exported, null characters rejected in names.
+- `server/src/app.ts`, `middleware/errors.ts`: routes, 1 MB limit, new error responses.
+- `server/src/seed.ts`, `server/samples/*.json`: new.
+- `server/src/__tests__/api.test.ts`, `testDatabase.ts`, `testDatabase.test.ts`: new.
+- `package.json`, `server/package.json`, `package-lock.json`: `seed` script and test dependencies.
+- `server/.env.example`: documents `TEST_MONGO_URI`. `server/.env` (not in git): added it.
+- `docs/known-limitations.md`: 16 MB run limit.
+- `docs/code0-log.md`: this entry.
+
+### Outcome
+
+- `npm test`: 119 of 119 passed, using Atlas. No existing expected value changed.
+- `npm run typecheck` and `npm run build`: passed.
+- The default `mongodb-memory-server` path has not run successfully; CI on Linux will be its first real test.
+- `npm run seed` was not run.
+- `npm audit`: 6 development-only findings (5 critical, 1 moderate). `npm audit fix` without `--force` covers the `mongodb-memory-server` chain; the Vitest ones need a major upgrade. Nothing was fixed.
+- Not committed.
+
+### What I verified myself
+
+
+---
+
+## 2026-12-13: Apply the non-breaking audit fix and record limitations
+
+### Prompt
+
+> Run npm audit fix without --force, then npm test, npm run typecheck and npm run build. Leave Vitest 5 for later. Add to docs/known-limitations.md: the remaining dev-only audit findings that need Vitest 5 (not shipped to production), that an ObjectId and the same id as text look identical in a saved result, and that deleting a collection while a run is being created can leave that run behind. Add a log entry with "What I verified myself" left blank.
+
+### How Code-Zero helped
+
+- Ran `npm audit fix` without `--force`. All 6 findings remain.
+- Checked why, and corrected the previous entry: it said the fix covers the `mongodb-memory-server` chain, which is wrong. `mongodb-memory-server-core` 11.5.0, the last 11.x release, requires the driver `~7.5.0`, which is affected. Only `mongodb-memory-server` 12, a major upgrade, moves past it.
+- Recorded both groups of dev-only findings in the known limitations, not only the Vitest ones.
+
+### Files changed
+
+- `docs/known-limitations.md`: three new limitations.
+- `docs/code0-log.md`: this entry.
+
+### Outcome
+
+- `npm audit fix`: fixed nothing; 6 development-only findings remain (5 critical, 1 moderate).
+- `npm audit --omit=dev`: 0 vulnerabilities.
+- `npm test`: 119 of 119 passed, using Atlas.
+- `npm run typecheck` and `npm run build`: passed.
+- Neither Vitest 5 nor `mongodb-memory-server` 12 was installed.
+
+### What I verified myself
+
+
 

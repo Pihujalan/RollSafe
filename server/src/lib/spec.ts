@@ -34,8 +34,9 @@ const fieldName = z
   .string()
   .min(1)
   .refine(
-    (name) => !name.includes(".") && !name.startsWith("$") && !isReserved(name),
-    "Field names cannot contain '.', start with '$' or be a reserved name",
+    (name) =>
+      !name.includes(".") && !name.includes("\0") && !name.startsWith("$") && !isReserved(name),
+    "Field names cannot contain '.' or a null character, start with '$' or be a reserved name",
   );
 
 const limit = z.union([z.number(), z.string()]);
